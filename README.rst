@@ -121,6 +121,28 @@ As you can see, this tool can automate creation of hexagon stickers so they resp
 
 This tool supports only raster graphics.
 
+Output formats and transparency
+===============================
+
+The output extension determines the format. By default, a JPEG input such as
+``photo.jpg`` produces ``photo-sticker.jpg`` with white corners. JPEG, BMP and EPS
+use a solid background. Set ``--background-color`` to change the color behind
+transparent pixels and around the hexagon.
+
+For transparent corners, choose PNG, TIFF or GIF. GIF supports only fully
+transparent or fully opaque pixels.
+
+.. code-block:: console
+
+  $ hexsticker photo.jpg -o sticker.png
+  $ hexsticker logo.png -o sticker.jpg --background-color '#66cfa7'
+  $ hexsticker logo.png --opaque
+
+Use ``--opaque`` to flatten even a PNG onto a solid background, or
+``--transparent`` to require an output format that supports transparency.
+Requesting transparency for JPEG, BMP or EPS, or specifying a translucent
+background color for opaque output, raises an error before writing the file.
+
 Running from repo
 =================
 
