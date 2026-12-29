@@ -13,6 +13,7 @@ from hexsticker.create import DEFAULT_OPAQUE_BACKGROUND_COLOR
 from hexsticker.create import DEFAULT_BORDER_COLOR
 from hexsticker.create import DEFAULT_PADDING_COLOR
 from hexsticker.create import DEFAULT_SUPERSAMPLE
+from hexsticker.create import TRANSPARENT_FORMAT_NAMES
 from hexsticker.exception import InvalidOption
 
 logging.basicConfig()
@@ -46,7 +47,7 @@ def _print_version(ctx, _, value):
                    f"otherwise {DEFAULT_OPAQUE_BACKGROUND_COLOR}.")
 @click.option('--transparent/--opaque', default=None,
               help="Keep transparency or flatten onto the background color. "
-                   "By default, keep transparency for PNG, TIFF and GIF.")
+                   f"Keep it by default when supported ({TRANSPARENT_FORMAT_NAMES}).")
 @click.option('--supersample', default=DEFAULT_SUPERSAMPLE, show_default=True, type=int,
               help=f"Scale factor to use for supersampling.")
 @click.option('--version', is_flag=True, is_eager=True, callback=_print_version, expose_value=False,

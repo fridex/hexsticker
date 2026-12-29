@@ -9,6 +9,7 @@ from PIL import Image
 
 from hexsticker import create_hexsticker
 from hexsticker.cli import hexsticker
+from hexsticker.create import TRANSPARENT_FILE_TYPES
 from hexsticker.exception import InvalidOption
 
 
@@ -42,7 +43,7 @@ class OutputTest(unittest.TestCase):
                 self.assertAlmostEqual(value, expected, delta=5)
 
     def test_transparent_outputs_from_jpeg(self):
-        for extension in ('png', 'tiff', 'gif'):
+        for extension in sorted(TRANSPARENT_FILE_TYPES):
             with self.subTest(extension=extension):
                 output = os.path.join(self.directory, 'sticker.' + extension)
                 result = self.runner.invoke(hexsticker, [self.photo, '-o', output])
@@ -75,6 +76,10 @@ class OutputTest(unittest.TestCase):
         self.assertNotEqual(result.exit_code, 0)
         self.assertIn('JPEG', result.output)
         self.assertIn('transparency', result.output)
+        help_text = self.runner.invoke(hexsticker, ['--help']).output
+        for extension in TRANSPARENT_FILE_TYPES:
+            self.assertIn(extension.upper(), result.output)
+            self.assertIn(extension.upper(), help_text)
         self.assertFalse(os.path.exists(os.path.join(self.directory, 'my.photo-sticker.jpg')))
         with self.assertRaises(InvalidOption):
             create_hexsticker(self.logo, os.path.join(self.directory, 'sticker.jpg'), background_color='#12345680')

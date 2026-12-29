@@ -17,6 +17,7 @@ DEFAULT_SUPERSAMPLE = 1
 HEIGHT_TO_WIDTH_RATIO = 2 / 1.73
 SUPPORTED_FILE_TYPES = frozenset(('jpg', 'png', 'jpeg', 'tiff', 'gif', 'bmp', 'eps'))
 TRANSPARENT_FILE_TYPES = frozenset(('png', 'tiff', 'gif'))
+TRANSPARENT_FORMAT_NAMES = ', '.join(sorted(TRANSPARENT_FILE_TYPES)).upper()
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -165,7 +166,8 @@ def create_hexsticker(image: str, output: str, *,
         transparent = output_file_type in TRANSPARENT_FILE_TYPES
     elif transparent and output_file_type not in TRANSPARENT_FILE_TYPES:
         raise exceptions.InvalidOption(
-            f"{output_file_type.upper()} does not support transparency. Use PNG, TIFF or GIF instead."
+            f"{output_file_type.upper()} does not support transparency. "
+            f"Choose a format that does ({TRANSPARENT_FORMAT_NAMES})."
         )
     if not transparent and background_color and len(background_color) == 4 and background_color[3] < 255:
         raise exceptions.InvalidOption("Opaque output requires a fully opaque background color.")
