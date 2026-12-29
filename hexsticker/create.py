@@ -10,11 +10,13 @@ from PIL import ImageOps
 import hexsticker.exception as exceptions
 
 DEFAULT_BACKGROUND_COLOR = '#ff000000'
+DEFAULT_OPAQUE_BACKGROUND_COLOR = 'white'
 DEFAULT_BORDER_COLOR = 'black'
 DEFAULT_PADDING_COLOR = 'white'
 DEFAULT_SUPERSAMPLE = 1
 HEIGHT_TO_WIDTH_RATIO = 2 / 1.73
 SUPPORTED_FILE_TYPES = frozenset(('jpg', 'png', 'jpeg', 'tiff', 'gif', 'bmp', 'eps'))
+TRANSPARENT_FILE_TYPES = frozenset(('png', 'tiff', 'gif'))
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,7 +43,7 @@ def _get_file_type(file_name: str) -> str:
 
 def _get_output_file_name(input_file_name: str) -> str:
     """Construct output file name based on input file name."""
-    parts = input_file_name.split('.', maxsplit=1)
+    parts = input_file_name.rsplit('.', maxsplit=1)
 
     # This should be handled before calling this function.
     if len(parts) != 2:
@@ -131,6 +133,7 @@ def create_hexsticker(image: str, output: str, *,
                       border_size: int=0, border_color: str=None,
                       padding_size: int=0, padding_color: str=None,
                       background_color=None,
+                      transparent: bool=None,
                       supersample: int=DEFAULT_SUPERSAMPLE) -> str:
     """Create a hexagon sticker.
 
@@ -140,7 +143,9 @@ def create_hexsticker(image: str, output: str, *,
     :param border_color: Color of hexagonal border (defaults to white).
     :param padding_size: Optional padding for the image.
     :param padding_color: Color of padded area (defaults to white).
-    :param background_color: Color of background around hexagon
+    :param background_color: Color around the hexagon and behind opaque output.
+    :param transparent: Preserve transparency if True, flatten it if False.
+        By default, preserve it when the output format supports it.
     :param supersample: Scale factor to use for supersampling.
     :return: a path to resulting image
     """
@@ -151,6 +156,19 @@ def create_hexsticker(image: str, output: str, *,
         background_color=background_color,
         supersample=supersample,
     )
+
+    output = output or _get_output_file_name(image)
+    output_file_type = _get_file_type(output)
+    _LOGGER.debug("Resulting file type: %r", output_file_type)
+
+    if transparent is None:
+        transparent = output_file_type in TRANSPARENT_FILE_TYPES
+    elif transparent and output_file_type not in TRANSPARENT_FILE_TYPES:
+        raise exceptions.InvalidOption(
+            f"{output_file_type.upper()} does not support transparency. Use PNG, TIFF or GIF instead."
+        )
+    if not transparent and background_color and len(background_color) == 4 and background_color[3] < 255:
+        raise exceptions.InvalidOption("Opaque output requires a fully opaque background color.")
 
     _LOGGER.debug("Loading input image")
     try:
@@ -196,9 +214,11 @@ def create_hexsticker(image: str, output: str, *,
         _LOGGER.debug(f"Downscaling output image {supersample}x back to {source_size}")
         img = img.resize(source_size, Image.LANCZOS)
 
-    output = output or _get_output_file_name(image)
-    output_file_type = _get_file_type(output) if output else _get_file_type(image)
-    _LOGGER.debug("Resulting file type: %r", output_file_type)
+    if not transparent:
+        # Composite after resizing so partially transparent edges blend into the background.
+        background = Image.new('RGB', img.size, background_color or DEFAULT_OPAQUE_BACKGROUND_COLOR)
+        background.paste(img, mask=img.getchannel('A'))
+        img = background
 
     _LOGGER.info("Writing output to %r", output)
     with open(output, 'wb') as output_file:

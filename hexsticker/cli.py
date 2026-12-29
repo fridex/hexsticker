@@ -9,10 +9,11 @@ from hexsticker import __name__ as hexsticker_name
 from hexsticker import __version__ as hexsticker_version
 
 from hexsticker.create import create_hexsticker
-from hexsticker.create import DEFAULT_BACKGROUND_COLOR
+from hexsticker.create import DEFAULT_OPAQUE_BACKGROUND_COLOR
 from hexsticker.create import DEFAULT_BORDER_COLOR
 from hexsticker.create import DEFAULT_PADDING_COLOR
 from hexsticker.create import DEFAULT_SUPERSAMPLE
+from hexsticker.exception import InvalidOption
 
 logging.basicConfig()
 _LOGGER = logging.getLogger(hexsticker_name)
@@ -41,8 +42,11 @@ def _print_version(ctx, _, value):
               help=f"A padding color for padded parts of the hexagon content. "
                    f"Defaults to {DEFAULT_PADDING_COLOR} if not provided.")
 @click.option('--background-color', default=None, show_default=True, type=str,
-              help=f"Background color for surrounding hexagon. "
-                   f"Defaults to {DEFAULT_BACKGROUND_COLOR} if not provided.")
+              help=f"Color outside the hexagon. Defaults to transparent when supported, "
+                   f"otherwise {DEFAULT_OPAQUE_BACKGROUND_COLOR}.")
+@click.option('--transparent/--opaque', default=None,
+              help="Keep transparency or flatten onto the background color. "
+                   "By default, keep transparency for PNG, TIFF and GIF.")
 @click.option('--supersample', default=DEFAULT_SUPERSAMPLE, show_default=True, type=int,
               help=f"Scale factor to use for supersampling.")
 @click.option('--version', is_flag=True, is_eager=True, callback=_print_version, expose_value=False,
@@ -51,7 +55,7 @@ def _print_version(ctx, _, value):
               help="Turn on verbose mode.")
 def hexsticker(image, output,
                border_size=0, border_color=None, padding_size=0,
-               padding_color=None, background_color=None,
+               padding_color=None, background_color=None, transparent=None,
                supersample=DEFAULT_SUPERSAMPLE,
                verbose=False):
     """Convert an image to hexagon sticker as defined by the Stickers Standard.
@@ -66,7 +70,10 @@ def hexsticker(image, output,
     options = locals()
     verbose = options.pop('verbose', False)
     _LOGGER.setLevel(logging.DEBUG if verbose else logging.INFO)
-    create_hexsticker(**options)
+    try:
+        create_hexsticker(**options)
+    except InvalidOption as exc:
+        raise click.UsageError(str(exc)) from exc
 
 
 if __name__ == '__main__':
